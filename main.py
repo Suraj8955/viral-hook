@@ -34,11 +34,19 @@ async def hook(file: UploadFile):
     hooks = sorted(hooks, key=lambda x: -x["score"])[:5]
     return {"video": naam, "hooks": hooks}
 @app.post("/banao")
-async def banao(video: str = Form(...), start: float = Form(...), end: float = Form(...), text: str = Form(...), rang: str = Form("#ffd400"), size: int = Form(42)):
+async def banao(video: str = Form(...), start: float = Form(...), second: int = Form(5),
+                text: str = Form(...), chalu: str = Form("block"), size: int = Form(30),
+                rang: str = Form("#ffd400"), jagah: str = Form("16px")):
     out = f"files/out_{uuid.uuid4()}.mp4"
     txt = "files/text.txt"
     open(txt, "w", encoding="utf-8").write(text.upper())
-    lambai = max(3, min(end - start + 2, 15))
-    cmd = ["ffmpeg","-y","-ss",str(start),"-t",str(lambai),"-i",video,"-i",video,"-filter_complex",f"[0:v]scale=720:-2,drawtext=textfile={txt}:fontcolor={rang}:fontsize={size}:x=(w-text_w)/2:y=40:borderw=3:bordercolor=black[v0];[1:v]scale=720:-2[v1];[v0][0:a][v1][1:a]concat=n=2:v=1:a=1[v][a]","-map","[v]","-map","[a]","-c:v","libx264","-preset","fast","-c:a","aac",out]
+    y = "40" if jagah == "16px" else "(h-text_h)*0.4"
+    if chalu == "block":
+        pehla = f"[0:v]scale=720:-2,drawtext=textfile={txt}:fontcolor={rang}:fontsize={size+12}:x=(w-text_w)/2:y={y}:borderw=3:bordercolor=black[v0];"
+    else:
+        pehla = "[0:v]scale=720:-2[v0];"
+    cmd = ["ffmpeg","-y","-ss",str(start),"-t",str(second),"-i",video,"-i",video,
+      "-filter_complex", pehla + "[1:v]scale=720:-2[v1];[v0][0:a][v1][1:a]concat=n=2:v=1:a=1[v][a]",
+      "-map","[v]","-map","[a]","-c:v","libx264","-preset","fast","-c:a","aac",out]
     subprocess.run(cmd, check=True)
     return FileResponse(out, filename="hook-video.mp4")
