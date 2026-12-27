@@ -25,10 +25,12 @@ button.on{background:#111;color:#fff}
 <input type="file" id="file" accept="video/*" style="margin-top:8px">
 <div id="halat" class="time"></div></div>
 <div class="box"><h2>Viral Hook Chuno</h2>
-<div id="hookList"></div>
+<div class="set"><b>Auto 3 Hook</b>
+<button class="on" onclick="autoHook()">Auto 3 Hook Dhundo</button>
+<div id="hookList"></div></div>
 <div class="set"><b>Khud Ka Hook Banao</b>
 <textarea id="khudLine" placeholder="Likhai me se line chuno ya yaha likho"></textarea>
-<input id="khudText" placeholder="Bada text likho">
+<input id="khudText" placeholder="Bada text likho" oninput="badaText.innerText=this.value">
 <button class="on" onclick="lagao(khudText.value,v.currentTime)">Lagao</button></div>
 <div class="set"><b>Bada Text Chalu / Band</b>
 <select id="chalu" onchange="badaText.style.display=this.value"><option value="block" selected>Chalu</option><option value="none">Band</option></select></div>
@@ -36,25 +38,36 @@ button.on{background:#111;color:#fff}
 <input id="textSize" type="range" min="18" max="55" value="30" oninput="badaText.style.fontSize=this.value+'px'"></div>
 <div class="set"><b>Text Ka Rang</b>
 <input id="textRang" type="color" value="#ffd400" oninput="badaText.style.color=this.value"></div>
+<div class="set"><b>Text Kitne Second</b>
+<select id="textSecond"><option value="3">3 Second</option><option value="5" selected>5 Second</option><option value="7">7 Second</option></select></div>
 <div class="set"><b>Hook Kitne Second</b>
 <select id="hookSecond"><option value="3">3 Second</option><option value="5" selected>5 Second</option><option value="7">7 Second</option></select></div>
 <div class="set"><b>Bada Text Kaha Lage</b>
 <select id="jagah" onchange="badaText.style.top=this.value"><option value="16px" selected>Upar</option><option value="40%">Beech Me</option></select></div>
+<div class="set"><b>Khud Hook Dhundo</b>
+<button class="on" onclick="khudDhundo()">Saari Line Dikhao</button>
+<div id="saariLine"></div></div>
 <div class="set"><b>Video Banao</b>
 <button class="on" onclick="videoBanao()">Video Banao</button></div>
 </div>
 <script>
-let videoPath="", chunaStart=0;
+let videoPath="", chunaStart=0, saari=[];
 function samay(s){return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")}
-file.onchange=async e=>{
-  let f=e.target.files[0]; if(!f)return;
-  v.src=URL.createObjectURL(f); v.play();
-  halat.innerText="Sun raha hu, hook dhundh raha hu, 1-2 minute lagega...";
-  let fd=new FormData(); fd.append("file",f);
+file.onchange=e=>{let f=e.target.files[0];if(f){v.src=URL.createObjectURL(f);v.play()}};
+async function sunoServer(){
+  if(videoPath) return true;
+  if(!file.files[0]){alert("Pehle video dalo");return false}
+  halat.innerText="Sun raha hu, 1-2 minute lagega...";
+  let fd=new FormData(); fd.append("file",file.files[0]);
   let r=await (await fetch("/hook",{method:"POST",body:fd})).json();
-  videoPath=r.video; halat.innerText="Hook mil gaye, ek chuno";
+  videoPath=r.video; saari=r.saari; halat.innerText="Ho gaya";
+  return r.hooks;
+}
+async function autoHook(){
+  let hooks=await sunoServer(); if(!hooks)return;
+  if(hooks===true){halat.innerText="Hook upar diye hai";return}
   hookList.innerHTML="";
-  r.hooks.forEach(h=>{
+  hooks.slice(0,3).forEach(h=>{
     let d=document.createElement("div"); d.className="set";
     d.innerHTML=`<span class="score">${h.score} Viral</span><div class="line">${h.line}</div><div class="time">${samay(h.start)} - ${samay(h.end)}</div>`;
     let b1=document.createElement("button"); b1.innerText="▶ Suno"; b1.onclick=()=>suno(h.start);
@@ -62,17 +75,29 @@ file.onchange=async e=>{
     b2.onclick=()=>lagao(h.line.toUpperCase(),h.start);
     d.append(b1,b2); hookList.appendChild(d);
   });
-};
+}
+async function khudDhundo(){
+  await sunoServer();
+  saariLine.innerHTML="";
+  saari.forEach(h=>{
+    let d=document.createElement("div"); d.className="set";
+    d.innerHTML=`<div class="line">${h.line}</div><div class="time">${samay(h.start)}</div>`;
+    let b1=document.createElement("button"); b1.innerText="▶ Suno"; b1.onclick=()=>suno(h.start);
+    let b2=document.createElement("button"); b2.className="on"; b2.innerText="Ye Hook Lagao";
+    b2.onclick=()=>{khudLine.value=h.line;lagao(h.line.toUpperCase(),h.start)};
+    d.append(b1,b2); saariLine.appendChild(d);
+  });
+}
 function suno(s){v.currentTime=s;v.play();window.scrollTo({top:0,behavior:'smooth'})}
 function lagao(text,s){if(text)badaText.innerText=text;chunaStart=s||0;suno(chunaStart)}
 async function videoBanao(){
-  if(!videoPath){alert("Pehle video dalo, hook aane do");return}
+  if(!videoPath){alert("Pehle Auto 3 Hook dabao");return}
   halat.innerText="Video ban raha hai...";
   let fd=new FormData();
   fd.append("video",videoPath); fd.append("start",chunaStart);
-  fd.append("second",hookSecond.value); fd.append("text",badaText.innerText);
-  fd.append("chalu",chalu.value); fd.append("size",textSize.value);
-  fd.append("rang",textRang.value); fd.append("jagah",jagah.value);
+  fd.append("second",hookSecond.value); fd.append("textSecond",textSecond.value);
+  fd.append("text",badaText.innerText); fd.append("chalu",chalu.value);
+  fd.append("size",textSize.value); fd.append("rang",textRang.value); fd.append("jagah",jagah.value);
   let r=await fetch("/banao",{method:"POST",body:fd});
   let a=document.createElement("a"); a.href=URL.createObjectURL(await r.blob());
   a.download="hook-video.mp4"; a.click(); halat.innerText="Ho gaya, download ho gaya";
