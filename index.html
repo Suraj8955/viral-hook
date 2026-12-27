@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Viral Hook Chuno</title>
+<style>
+*{box-sizing:border-box;font-family:Arial}
+body{margin:0;background:#fff;color:#111}
+.top{position:sticky;top:0;background:#fff;padding:10px;border-bottom:1px solid #ddd;z-index:9}
+.vbox{position:relative}
+video{width:100%;max-height:38vh;background:#000;border-radius:12px}
+#badaText{position:absolute;top:16px;left:0;right:0;color:#ffd400;font-weight:900;font-size:30px;text-align:center;line-height:1.1;padding:0 12px;text-shadow:2px 2px 0 #000;pointer-events:none}
+.box{padding:14px}.set{border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}
+.set b{display:block;margin-bottom:8px}
+button,select,input,textarea{padding:10px;border:1px solid #ccc;border-radius:8px;background:#fff;margin:3px;width:100%}
+button{width:auto;cursor:pointer}
+button.on{background:#111;color:#fff}
+.score{background:#ffd400;font-weight:bold;padding:3px 9px;border-radius:20px;font-size:13px}
+.line{font-size:18px;font-weight:bold;margin:8px 0 2px}
+.time{color:#666;font-size:13px}
+</style></head><body>
+<div class="top"><div class="vbox">
+<video id="v" controls playsinline></video>
+<div id="badaText">90% LOG YE GALTI KARTE HAI</div>
+</div>
+<input type="file" id="file" accept="video/*" style="margin-top:8px">
+<div id="halat" class="time"></div></div>
+<div class="box"><h2>Viral Hook Chuno</h2>
+<div id="hookList"></div>
+<div class="set"><b>Khud Ka Hook Banao</b>
+<textarea id="khudLine" placeholder="Likhai me se line chuno ya yaha likho"></textarea>
+<input id="khudText" placeholder="Bada text likho">
+<button class="on" onclick="lagao(khudText.value,v.currentTime)">Lagao</button></div>
+<div class="set"><b>Bada Text Chalu / Band</b>
+<select id="chalu" onchange="badaText.style.display=this.value"><option value="block" selected>Chalu</option><option value="none">Band</option></select></div>
+<div class="set"><b>Text Kitna Bada</b>
+<input id="textSize" type="range" min="18" max="55" value="30" oninput="badaText.style.fontSize=this.value+'px'"></div>
+<div class="set"><b>Text Ka Rang</b>
+<input id="textRang" type="color" value="#ffd400" oninput="badaText.style.color=this.value"></div>
+<div class="set"><b>Hook Kitne Second</b>
+<select id="hookSecond"><option value="3">3 Second</option><option value="5" selected>5 Second</option><option value="7">7 Second</option></select></div>
+<div class="set"><b>Bada Text Kaha Lage</b>
+<select id="jagah" onchange="badaText.style.top=this.value"><option value="16px" selected>Upar</option><option value="40%">Beech Me</option></select></div>
+<div class="set"><b>Video Banao</b>
+<button class="on" onclick="videoBanao()">Video Banao</button></div>
+</div>
+<script>
+let videoPath="", chunaStart=0;
+function samay(s){return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")}
+file.onchange=async e=>{
+  let f=e.target.files[0]; if(!f)return;
+  v.src=URL.createObjectURL(f); v.play();
+  halat.innerText="Sun raha hu, hook dhundh raha hu, 1-2 minute lagega...";
+  let fd=new FormData(); fd.append("file",f);
+  let r=await (await fetch("/hook",{method:"POST",body:fd})).json();
+  videoPath=r.video; halat.innerText="Hook mil gaye, ek chuno";
+  hookList.innerHTML="";
+  r.hooks.forEach(h=>{
+    let d=document.createElement("div"); d.className="set";
+    d.innerHTML=`<span class="score">${h.score} Viral</span><div class="line">${h.line}</div><div class="time">${samay(h.start)} - ${samay(h.end)}</div>`;
+    let b1=document.createElement("button"); b1.innerText="▶ Suno"; b1.onclick=()=>suno(h.start);
+    let b2=document.createElement("button"); b2.className="on"; b2.innerText="Lagao";
+    b2.onclick=()=>lagao(h.line.toUpperCase(),h.start);
+    d.append(b1,b2); hookList.appendChild(d);
+  });
+};
+function suno(s){v.currentTime=s;v.play();window.scrollTo({top:0,behavior:'smooth'})}
+function lagao(text,s){if(text)badaText.innerText=text;chunaStart=s||0;suno(chunaStart)}
+async function videoBanao(){
+  if(!videoPath){alert("Pehle video dalo, hook aane do");return}
+  halat.innerText="Video ban raha hai...";
+  let fd=new FormData();
+  fd.append("video",videoPath); fd.append("start",chunaStart);
+  fd.append("second",hookSecond.value); fd.append("text",badaText.innerText);
+  fd.append("chalu",chalu.value); fd.append("size",textSize.value);
+  fd.append("rang",textRang.value); fd.append("jagah",jagah.value);
+  let r=await fetch("/banao",{method:"POST",body:fd});
+  let a=document.createElement("a"); a.href=URL.createObjectURL(await r.blob());
+  a.download="hook-video.mp4"; a.click(); halat.innerText="Ho gaya, download ho gaya";
+}
+</script></body></html>
